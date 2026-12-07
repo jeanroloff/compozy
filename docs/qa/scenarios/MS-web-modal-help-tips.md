@@ -66,3 +66,7 @@ remaining editor entry points have been walked. The fix commit and required gate
 2026-10-04 closure: the recorded original-persona walks and affected gate pass at baec8d019.
 Contextual-help coverage includes every named editor; Vault field identity, desktop/narrow
 targets, keyboard/touch dismissal and draft retention pass.
+
+QA impact 2026-12-07: Vault New secret gains a Namespace select with its own "About namespace"
+help; the "About name" help now explains only the path rules. Re-walk both Vault help triggers.
+Validation for this change is CI-only; the walk has not been run.

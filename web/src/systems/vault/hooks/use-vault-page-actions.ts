@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 
 import { toast } from "@compozy/ui";
 
+import { composeVaultRef } from "../lib/vault-ref";
 import { vaultSecretTitle } from "../lib/vault-secret-title";
 import type { VaultRouteSearch } from "../lib/vault-route-search";
 import type { VaultSecret } from "../types";
@@ -11,7 +12,6 @@ import { type VaultDraft, type VaultLastAction, vaultPageLogic } from "./vault-p
 import {
   checkVaultEditor,
   emptyVaultDraft,
-  normalizeVaultRef,
   vaultErrorMessage,
   vaultPutRequest,
 } from "./vault-page-model";
@@ -104,7 +104,11 @@ function useVaultEditor(
   const saveEditor = () => {
     if (flow.editor.mode !== "create" || !editorIsValid) return;
     const { draft } = flow.editor;
-    const request = vaultPutRequest(normalizeVaultRef(draft.ref), draft.secretValue, draft.kind);
+    const request = vaultPutRequest(
+      composeVaultRef(draft.namespace, draft.path),
+      draft.secretValue,
+      draft.kind
+    );
     pageStore.trigger.putRequested({ execute: () => putMutation.mutateAsync(request) });
   };
 

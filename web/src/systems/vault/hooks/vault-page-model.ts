@@ -1,27 +1,17 @@
 import { VaultApiError } from "../adapters/vault-api";
+import { composeVaultRef } from "../lib/vault-ref";
 import type { VaultNamespaceFilter } from "../lib/vault-route-search";
 import type { VaultListFilter, VaultSecret } from "../types";
 import type { VaultDraft, VaultEditorState } from "./vault-page-logic";
 
-const VAULT_REF_PREFIX = "vault:";
-
 function emptyVaultDraft(): VaultDraft {
   return {
-    ref: "",
+    namespace: "",
+    path: "",
     kind: "",
     secretValue: "",
     overwriteConfirmed: false,
   };
-}
-
-/**
- * Mirrors `vault.NormalizeRef` (trim only) and adds the `vault:` prefix when
- * the user typed a bare name, so the submitted ref keeps its wire shape.
- */
-function normalizeVaultRef(ref: string): string {
-  const trimmed = ref.trim();
-  if (trimmed === "" || trimmed.startsWith(VAULT_REF_PREFIX)) return trimmed;
-  return `${VAULT_REF_PREFIX}${trimmed}`;
 }
 
 function vaultErrorMessage(error: unknown): string | null {
@@ -59,8 +49,9 @@ interface VaultEditorCheck {
 }
 
 /**
- * Create-editor validity: a ref and a value are required, and an existing ref
- * blocks save until the full inventory is fresh and the overwrite is confirmed.
+ * Create-editor validity: a namespace, a path, and a value are required, and an
+ * existing ref blocks save until the full inventory is fresh and the overwrite
+ * is confirmed.
  */
 function checkVaultEditor(
   editor: VaultEditorState,
@@ -70,10 +61,9 @@ function checkVaultEditor(
   if (editor.mode !== "create") {
     return { editorRef: "", editorRefExists: false, editorIsValid: false };
   }
-  const editorRef = normalizeVaultRef(editor.draft.ref);
+  const editorRef = composeVaultRef(editor.draft.namespace, editor.draft.path);
   const editorRefExists =
-    editorRef !== "" &&
-    (inventory ?? []).some(secret => normalizeVaultRef(secret.ref) === editorRef);
+    editorRef !== "" && (inventory ?? []).some(secret => secret.ref === editorRef);
   const overwriteBlocked = !inventoryReady || (editorRefExists && !editor.draft.overwriteConfirmed);
   return {
     editorRef,
@@ -107,7 +97,6 @@ export {
   checkVaultEditor,
   emptyVaultDraft,
   findVaultSecret,
-  normalizeVaultRef,
   vaultErrorMessage,
   vaultFilterFor,
   vaultPutRequest,

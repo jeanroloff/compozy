@@ -296,7 +296,8 @@ describe("useVaultPage route state", () => {
     act(() =>
       result.current.updateDraft(draft => ({
         ...draft,
-        ref: "  vault:providers/openai  ",
+        namespace: "providers",
+        path: "  openai  ",
         secretValue: "sk-live",
       }))
     );
@@ -323,7 +324,8 @@ describe("useVaultPage route state", () => {
     act(() =>
       result.current.updateDraft(draft => ({
         ...draft,
-        ref: "vault:providers/anthropic",
+        namespace: "providers",
+        path: "anthropic",
         secretValue: "sk-live",
       }))
     );
@@ -332,7 +334,7 @@ describe("useVaultPage route state", () => {
     expect(result.current.editorIsValid).toBe(true);
   });
 
-  it("Should add the vault: prefix to a bare name and keep the request shape", () => {
+  it("Should compose the request ref from the chosen namespace and the trimmed name", () => {
     mocks.secrets = [providerSecret];
     const { result } = renderHook(() => useVaultPage());
 
@@ -340,7 +342,8 @@ describe("useVaultPage route state", () => {
     act(() =>
       result.current.updateDraft(draft => ({
         ...draft,
-        ref: "  providers/anthropic ",
+        namespace: "automation",
+        path: "  editorial/notes-token ",
         secretValue: "sk-live",
       }))
     );
@@ -348,22 +351,27 @@ describe("useVaultPage route state", () => {
     expect(result.current.editorIsValid).toBe(true);
     act(() => result.current.saveEditor());
     expect(mocks.putMutateAsync.mock.lastCall?.[0]).toEqual({
-      ref: "vault:providers/anthropic",
+      ref: "vault:automation/editorial/notes-token",
       secret_value: "sk-live",
     });
   });
 
-  it("Should treat a bare name that matches an existing secret as an overwrite", () => {
-    mocks.secrets = [providerSecret];
+  it("Should withhold a create write until a namespace is chosen", () => {
+    mocks.secrets = [];
     const { result } = renderHook(() => useVaultPage());
 
     act(() => result.current.openCreate());
+    expect(result.current.editor).toMatchObject({ draft: { namespace: "", path: "" } });
     act(() =>
-      result.current.updateDraft(draft => ({ ...draft, ref: "providers/openai", secretValue: "x" }))
+      result.current.updateDraft(draft => ({ ...draft, path: "teste", secretValue: "sk-live" }))
     );
 
-    expect(result.current.editorRefExists).toBe(true);
     expect(result.current.editorIsValid).toBe(false);
+    act(() => result.current.saveEditor());
+    expect(mocks.putMutateAsync).not.toHaveBeenCalled();
+
+    act(() => result.current.updateDraft(draft => ({ ...draft, namespace: "providers" })));
+    expect(result.current.editorIsValid).toBe(true);
   });
 
   it("Should withhold a create write until the complete collision inventory resolves", () => {
@@ -376,7 +384,8 @@ describe("useVaultPage route state", () => {
     act(() =>
       result.current.updateDraft(draft => ({
         ...draft,
-        ref: "vault:providers/anthropic",
+        namespace: "providers",
+        path: "anthropic",
         secretValue: "sk-live",
       }))
     );
@@ -403,7 +412,8 @@ describe("useVaultPage route state", () => {
     act(() =>
       result.current.updateDraft(draft => ({
         ...draft,
-        ref: "vault:providers/anthropic",
+        namespace: "providers",
+        path: "anthropic",
         secretValue: "sk-live",
       }))
     );
@@ -428,7 +438,8 @@ describe("useVaultPage route state", () => {
     act(() =>
       result.current.updateDraft(draft => ({
         ...draft,
-        ref: "vault:providers/anthropic",
+        namespace: "providers",
+        path: "anthropic",
         secretValue: "sk-live",
       }))
     );
@@ -450,14 +461,22 @@ describe("useVaultPage route state", () => {
     act(() =>
       result.current.updateDraft(draft => ({
         ...draft,
-        ref: "vault:providers/openai",
+        namespace: "providers",
+        path: "openai",
         secretValue: "sk-live",
-        overwriteConfirmed: true,
       }))
     );
-    act(() => result.current.updateDraft(draft => ({ ...draft, ref: "vault:providers/other" })));
-    act(() => result.current.updateDraft(draft => ({ ...draft, ref: "vault:providers/openai" })));
+    act(() => result.current.updateDraft(draft => ({ ...draft, overwriteConfirmed: true })));
+    expect(result.current.editorIsValid).toBe(true);
 
+    act(() => result.current.updateDraft(draft => ({ ...draft, path: "other" })));
+    act(() => result.current.updateDraft(draft => ({ ...draft, path: "openai" })));
+    expect(result.current.editorRefExists).toBe(true);
+    expect(result.current.editorIsValid).toBe(false);
+
+    act(() => result.current.updateDraft(draft => ({ ...draft, overwriteConfirmed: true })));
+    act(() => result.current.updateDraft(draft => ({ ...draft, namespace: "automation" })));
+    act(() => result.current.updateDraft(draft => ({ ...draft, namespace: "providers" })));
     expect(result.current.editorRefExists).toBe(true);
     expect(result.current.editorIsValid).toBe(false);
   });
@@ -470,7 +489,8 @@ describe("useVaultPage route state", () => {
     act(() =>
       result.current.updateDraft(draft => ({
         ...draft,
-        ref: "vault:providers/anthropic",
+        namespace: "providers",
+        path: "anthropic",
         kind: "api_key",
         secretValue: "sk-live",
       }))
@@ -482,7 +502,8 @@ describe("useVaultPage route state", () => {
     expect(result.current.editor).toEqual({
       mode: "create",
       draft: {
-        ref: "vault:providers/anthropic",
+        namespace: "providers",
+        path: "anthropic",
         kind: "api_key",
         secretValue: "sk-live",
         overwriteConfirmed: false,

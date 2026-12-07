@@ -158,10 +158,12 @@ surface for the same route shapes without exposing the HTTP listener.
 
 Use the Vault page for global metadata inspection and write-only updates.
 
-In **New secret**, the **Name** field accepts a path such as `automation/editorial/notes-token`;
-the form adds `vault:` when omitted. The name's help explains the supported namespaces. An invalid
-name is rejected with format guidance, and the dialog keeps the name, label, and entered value so
-you can correct it without re-entering the secret.
+In **New secret**, choose the **Namespace** from the supported namespaces, then enter the rest of the
+path in **Name**, such as `editorial/notes-token`. The form previews the saved ref, for example
+`vault:automation/editorial/notes-token`, and keeps **Save secret** disabled until both are set. The
+name's help explains the path rules. A name outside those rules is rejected with format guidance, and
+the dialog keeps the namespace, name, label, and entered value so you can correct it without
+re-entering the secret.
 
 The listing supports:
 

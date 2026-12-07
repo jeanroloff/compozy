@@ -28,7 +28,6 @@ import {
 } from "./vault-page-model";
 
 export type { VaultDraft, VaultEditorState, VaultLastAction } from "./vault-page-logic";
-export { normalizeVaultRef } from "./vault-page-model";
 
 export type VaultDeleteState = { mode: "closed" } | { mode: "open"; secret: VaultSecret };
 

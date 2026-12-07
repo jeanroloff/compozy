@@ -79,10 +79,9 @@ test("operator deletes a session-scoped secret then stores and deletes a vault s
     await appPage.getByTestId("vault-page-create").click();
     await expect(appPage.getByTestId("settings-vault-editor")).toBeVisible();
     await expect(appPage.getByTestId("settings-vault-editor-save")).toBeDisabled();
-    // A bare name is saved under the vault: prefix without the user typing it.
-    await appPage
-      .getByTestId("settings-vault-editor-ref-input")
-      .fill(secretRef.slice("vault:".length));
+    // The namespace comes from the select; the Name field holds only the rest of the path.
+    await appPage.getByTestId("settings-vault-editor-namespace-input").selectOption("providers");
+    await appPage.getByTestId("settings-vault-editor-ref-input").fill(secretTitle);
     await expect(appPage.getByTestId("settings-vault-editor-ref-preview")).toContainText(secretRef);
     await appPage.getByText("More options").click();
     await appPage.getByTestId("settings-vault-editor-kind-input").fill("api_key");

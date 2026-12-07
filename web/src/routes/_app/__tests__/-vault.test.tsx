@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithTopbar as render } from "@/test/render-with-topbar";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -176,7 +176,8 @@ describe("VaultPage", () => {
 
   it("opens the create action and renders the write-only editor state", () => {
     const draft: VaultDraft = {
-      ref: "vault:sessions/sess_123/github-token",
+      namespace: "sessions",
+      path: "sess_123/github-token",
       kind: "token",
       secretValue: "super-secret-token",
       overwriteConfirmed: false,
@@ -195,12 +196,51 @@ describe("VaultPage", () => {
     fireEvent.click(screen.getByTestId("vault-page-create"));
     expect(openCreate).toHaveBeenCalled();
     expect(screen.getByLabelText("Secret value")).toHaveAttribute("type", "password");
+    expect(screen.getByTestId("settings-vault-editor-ref-preview")).toHaveTextContent(
+      "vault:sessions/sess_123/github-token"
+    );
     expect(container.textContent).not.toContain("super-secret-token");
+  });
+
+  it("offers only the daemon's namespaces and writes the chosen one into the draft", () => {
+    const draft: VaultDraft = {
+      namespace: "",
+      path: "teste",
+      kind: "",
+      secretValue: "value",
+      overwriteConfirmed: false,
+    };
+    const updateDraft = vi.fn();
+    mockUseVaultPage.mockReturnValue(
+      makeState({ editor: { mode: "create", draft }, editorIsValid: false, updateDraft })
+    );
+
+    render(<VaultPage />);
+
+    const namespace = screen.getByRole("combobox", { name: /^Namespace/ });
+    const options = within(namespace).getAllByRole<HTMLOptionElement>("option");
+    expect(options.map(option => option.value)).toEqual([
+      "",
+      "automation",
+      "extensions",
+      "hooks",
+      "mcp",
+      "observability",
+      "profiles",
+      "providers",
+      "sessions",
+    ]);
+    expect(namespace).toHaveValue("");
+    expect(screen.queryByTestId("settings-vault-editor-ref-preview")).not.toBeInTheDocument();
+
+    fireEvent.change(namespace, { target: { value: "observability" } });
+    expect(updateDraft.mock.lastCall?.[0](draft)).toEqual({ ...draft, namespace: "observability" });
   });
 
   it("gates the write behind an explicit confirmation when the ref already exists", () => {
     const draft: VaultDraft = {
-      ref: "vault:sessions/sess_123/github-token",
+      namespace: "sessions",
+      path: "sess_123/github-token",
       kind: "token",
       secretValue: "super-secret-token",
       overwriteConfirmed: false,
@@ -227,7 +267,8 @@ describe("VaultPage", () => {
 
   it("omits the overwrite notice for a new ref", () => {
     const draft: VaultDraft = {
-      ref: "vault:sessions/sess_999/new-token",
+      namespace: "sessions",
+      path: "sess_999/new-token",
       kind: "token",
       secretValue: "fresh",
       overwriteConfirmed: false,

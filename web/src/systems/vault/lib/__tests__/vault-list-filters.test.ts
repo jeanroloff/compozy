@@ -16,6 +16,8 @@ describe("vault-list-filters", () => {
     const values = "options" in field ? (field.options ?? []).map(option => option.value) : [];
     expect(values).toContain("sessions");
     expect(values).toContain("providers");
+    expect(values).toContain("profiles");
+    expect(values).toContain("observability");
   });
 
   it("Should emit no chips when the namespace filter is 'all'", () => {

@@ -4,11 +4,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CenteredSurface } from "@/storybook/story-layout";
 
 import { VaultEditor } from "../vault-editor";
-import {
-  normalizeVaultRef,
-  type VaultDraft,
-  type VaultEditorState,
-} from "../../hooks/use-vault-page";
+import type { VaultDraft, VaultEditorState } from "../../hooks/use-vault-page";
+import { composeVaultRef } from "../../lib/vault-ref";
 
 const meta: Meta<typeof VaultEditor> = {
   title: "systems/vault/components/VaultEditor",
@@ -18,7 +15,7 @@ const meta: Meta<typeof VaultEditor> = {
     docs: {
       description: {
         component:
-          "Vault create body on the shared settings editor shell: a Name field (the `vault:` prefix is added for you), a write-only value, and an optional label behind More options. The overwrite notice appears only when the normalized ref already exists.",
+          "Vault create body on the shared settings editor shell: a Namespace select limited to the namespaces the daemon accepts, a Name field for the rest of the path (the saved `vault:<namespace>/<name>` ref is previewed), a write-only value, and an optional label behind More options. The overwrite notice appears only when the composed ref already exists.",
       },
     },
   },
@@ -29,7 +26,8 @@ type Story = StoryObj<typeof meta>;
 
 function draft(overrides: Partial<VaultDraft> = {}): VaultDraft {
   return {
-    ref: "providers/openai/api-key",
+    namespace: "providers",
+    path: "openai/api-key",
     kind: "api_key",
     secretValue: "",
     overwriteConfirmed: false,
@@ -48,7 +46,7 @@ function VaultEditorHarness({ initial, refExists = false, isSaving, error }: Har
   const [editor, setEditor] = useState<VaultEditorState>({ mode: "create", draft: initial });
   const current = editor.mode === "create" ? editor.draft : initial;
   const canSave =
-    normalizeVaultRef(current.ref) !== "" &&
+    composeVaultRef(current.namespace, current.path) !== "" &&
     current.secretValue.trim() !== "" &&
     (!refExists || current.overwriteConfirmed);
 
@@ -97,12 +95,12 @@ export const DuplicateRefConfirmed: Story = {
   ),
 };
 
-/** A name typed with the full `vault:` prefix is kept as-is in the saved-as preview. */
-export const PrefixedName: Story = {
+/** No namespace chosen yet: no saved-as preview, and the write stays blocked. */
+export const NamespaceNotChosen: Story = {
   args: {},
   render: () => (
     <VaultEditorHarness
-      initial={draft({ ref: "vault:providers/openai/api-key", secretValue: "sk-live-example" })}
+      initial={draft({ namespace: "", path: "teste", secretValue: "sk-live-example" })}
     />
   ),
 };

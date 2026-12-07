@@ -1,10 +1,15 @@
 import { createStoreLogic } from "@xstate/store";
 
+import { composeVaultRef } from "../lib/vault-ref";
+import type { VaultNamespace } from "../types";
+
 export interface VaultDraft {
-  ref: string;
+  /** Empty until a namespace is chosen; the ref is `vault:<namespace>/<path>`. */
+  namespace: VaultNamespace | "";
+  path: string;
   kind: string;
   secretValue: string;
-  /** Confirms that an upsert may rotate the existing normalized ref. */
+  /** Confirms that an upsert may rotate the existing composed ref. */
   overwriteConfirmed: boolean;
 }
 
@@ -171,7 +176,8 @@ export const vaultPageLogic = createStoreLogic<VaultPageFlow, VaultPageEvents>({
             ...context,
             editor: {
               draft:
-                event.draft.ref.trim() === context.editor.draft.ref.trim()
+                composeVaultRef(event.draft.namespace, event.draft.path) ===
+                composeVaultRef(context.editor.draft.namespace, context.editor.draft.path)
                   ? event.draft
                   : { ...event.draft, overwriteConfirmed: false },
               mode: "create",

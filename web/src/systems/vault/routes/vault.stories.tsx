@@ -10,13 +10,28 @@ import {
   appRouteParameters,
 } from "@/storybook/route-story-meta";
 
-/** Ref seeded by the default vault MSW fixtures — used to force a collision. */
-const EXISTING_REF = "vault:providers/claude/default";
+/** `vault:providers/claude/default`, seeded by the default vault MSW fixtures — used to force a collision. */
+const EXISTING_NAMESPACE = "providers";
+const EXISTING_NAME = "claude/default";
 
 async function openCreateEditor(canvasElement: HTMLElement) {
   const canvas = within(canvasElement.ownerDocument.body);
   await userEvent.click(await canvas.findByTestId("vault-page-create"));
   return canvas;
+}
+
+async function enterSecretName(
+  canvas: Awaited<ReturnType<typeof openCreateEditor>>,
+  namespace: string,
+  name: string
+) {
+  await userEvent.selectOptions(
+    await canvas.findByTestId("settings-vault-editor-namespace-input"),
+    namespace
+  );
+  const input = await canvas.findByTestId("settings-vault-editor-ref-input");
+  await userEvent.clear(input);
+  await userEvent.type(input, name);
 }
 
 const meta: Meta<typeof StorybookRouteCanvas> = {
@@ -107,9 +122,9 @@ export const Error: Story = {
 };
 
 /**
- * VC-08 capture target: the production create body — a Name field that adds the
- * `vault:` prefix for you, the write-only SecretField, and the optional label
- * behind "More options".
+ * VC-08 capture target: the production create body — a Namespace select, a Name
+ * field for the rest of the path with the saved `vault:` ref previewed, the
+ * write-only SecretField, and the optional label behind "More options".
  */
 export const CreateSecret: Story = {
   args: {},
@@ -118,9 +133,7 @@ export const CreateSecret: Story = {
   render: () => <StorybookWorkspaceSetup />,
   play: async ({ canvasElement }) => {
     const canvas = await openCreateEditor(canvasElement);
-    const ref = await canvas.findByTestId("settings-vault-editor-ref-input");
-    await userEvent.clear(ref);
-    await userEvent.type(ref, "providers/openai/api-key");
+    await enterSecretName(canvas, "providers", "openai/api-key");
     await userEvent.click(await canvas.findByText("More options"));
     await userEvent.type(await canvas.findByTestId("settings-vault-editor-kind-input"), "api_key");
   },
@@ -137,9 +150,7 @@ export const CreateSecretDuplicateRef: Story = {
   render: () => <StorybookWorkspaceSetup />,
   play: async ({ canvasElement }) => {
     const canvas = await openCreateEditor(canvasElement);
-    const ref = await canvas.findByTestId("settings-vault-editor-ref-input");
-    await userEvent.clear(ref);
-    await userEvent.type(ref, EXISTING_REF);
+    await enterSecretName(canvas, EXISTING_NAMESPACE, EXISTING_NAME);
     await userEvent.type(await canvas.findByLabelText("Secret value"), "rotated-value");
   },
 };
@@ -152,9 +163,7 @@ export const CreateSecretOverwriteConfirmed: Story = {
   render: () => <StorybookWorkspaceSetup />,
   play: async ({ canvasElement }) => {
     const canvas = await openCreateEditor(canvasElement);
-    const ref = await canvas.findByTestId("settings-vault-editor-ref-input");
-    await userEvent.clear(ref);
-    await userEvent.type(ref, EXISTING_REF);
+    await enterSecretName(canvas, EXISTING_NAMESPACE, EXISTING_NAME);
     await userEvent.type(await canvas.findByLabelText("Secret value"), "rotated-value");
     await userEvent.click(await canvas.findByTestId("settings-vault-editor-overwrite-confirm"));
   },

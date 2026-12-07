@@ -7,20 +7,37 @@ import {
   Disclosure,
   Input,
   MonoId,
+  NativeSelect,
+  NativeSelectOption,
   RequiredMark,
   SecretField,
   Switch,
 } from "@compozy/ui";
 
-import { normalizeVaultRef, type VaultDraft, type VaultEditorState } from "../hooks/use-vault-page";
+import type { VaultDraft, VaultEditorState } from "../hooks/use-vault-page";
+import { composeVaultRef } from "../lib/vault-ref";
+import { parseVaultNamespaceFilter } from "../lib/vault-route-search";
+import { VAULT_NAMESPACES, type VaultNamespace } from "../types";
 import { ModalSettingsFieldRow, SettingsEditorDialog } from "@/systems/settings";
+
+/** Typical names from the Vault docs; the Name placeholder follows the chosen namespace. */
+const NAME_EXAMPLES: Record<VaultNamespace, string> = {
+  automation: "deploy-webhook/signing-secret",
+  extensions: "slack/app-token",
+  hooks: "post-task/GITHUB_TOKEN",
+  mcp: "global/github/env/GITHUB_TOKEN",
+  observability: "newrelic-license",
+  profiles: "studio/providers/openrouter/api-key",
+  providers: "openai/api-key",
+  sessions: "sess_123/github-token",
+};
 
 interface VaultEditorProps {
   editor: VaultEditorState;
   isSaving: boolean;
   canSave: boolean;
   error: string | null;
-  /** The normalized ref already exists, so saving rotates its stored value. */
+  /** The composed ref already exists, so saving rotates its stored value. */
   refExists: boolean;
   onChange: (updater: (draft: VaultDraft) => VaultDraft) => void;
   onClose: () => void;
@@ -42,7 +59,7 @@ export function VaultEditor({
   }
 
   const draft = editor.draft;
-  const savedAs = normalizeVaultRef(draft.ref);
+  const savedAs = composeVaultRef(draft.namespace, draft.path);
 
   return (
     <SettingsEditorDialog
@@ -67,11 +84,44 @@ export function VaultEditor({
         <ModalSettingsFieldRow
           label={
             <>
+              Namespace
+              <RequiredMark />
+            </>
+          }
+          help="The part of CompozyOS that uses this secret. It starts the saved name, as in vault:providers/openai/api-key."
+          helpLabel="About namespace"
+          data-testid="settings-vault-editor-namespace"
+          control={
+            <NativeSelect
+              className="w-52 font-mono"
+              value={draft.namespace}
+              onChange={event =>
+                onChange(current => ({
+                  ...current,
+                  namespace: parseVaultNamespaceFilter(event.target.value) ?? "",
+                }))
+              }
+              data-testid="settings-vault-editor-namespace-input"
+            >
+              <NativeSelectOption value="" disabled>
+                Choose a namespace
+              </NativeSelectOption>
+              {VAULT_NAMESPACES.map(namespace => (
+                <NativeSelectOption key={namespace} value={namespace}>
+                  {namespace}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          }
+        />
+        <ModalSettingsFieldRow
+          label={
+            <>
               Name
               <RequiredMark />
             </>
           }
-          help="Start with providers/, profiles/, automation/, mcp/, hooks/, extensions/, or sessions/, followed by a path. For example: automation/editorial/notes-token. Keep the first path part lowercase."
+          help="The rest of the saved name, such as openai/api-key. Separate parts with a slash. Start each part with a letter or digit and use only letters, digits, dots, underscores, or hyphens. Keep the first part lowercase."
           helpLabel="About name"
           description={
             savedAs ? (
@@ -84,9 +134,11 @@ export function VaultEditor({
           control={
             <Input
               className="w-full font-mono"
-              value={draft.ref}
-              onChange={event => onChange(current => ({ ...current, ref: event.target.value }))}
-              placeholder="providers/openai/api-key"
+              value={draft.path}
+              onChange={event => onChange(current => ({ ...current, path: event.target.value }))}
+              placeholder={
+                draft.namespace === "" ? NAME_EXAMPLES.providers : NAME_EXAMPLES[draft.namespace]
+              }
               data-testid="settings-vault-editor-ref-input"
             />
           }
