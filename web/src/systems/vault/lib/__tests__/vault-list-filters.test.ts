@@ -7,17 +7,26 @@ import {
   vaultFiltersToChips,
 } from "../vault-list-filters";
 
+/** The daemon's `supportedNamespaces` (internal/vault/types.go). */
+const DAEMON_NAMESPACES = [
+  "automation",
+  "extensions",
+  "hooks",
+  "mcp",
+  "observability",
+  "profiles",
+  "providers",
+  "sessions",
+];
+
 describe("vault-list-filters", () => {
-  it("Should expose one namespace select field with all vault namespaces", () => {
+  it("Should expose one namespace select field with every daemon namespace", () => {
     const fields = buildVaultFilterFields();
     expect(fields).toHaveLength(1);
     const [field] = fields;
     expect(field).toMatchObject({ key: "namespace", type: "select" });
     const values = "options" in field ? (field.options ?? []).map(option => option.value) : [];
-    expect(values).toContain("sessions");
-    expect(values).toContain("providers");
-    expect(values).toContain("profiles");
-    expect(values).toContain("observability");
+    expect(values).toEqual(DAEMON_NAMESPACES);
   });
 
   it("Should emit no chips when the namespace filter is 'all'", () => {
@@ -31,13 +40,13 @@ describe("vault-list-filters", () => {
     ]);
   });
 
-  it("Should map a namespace chip back to setNamespace", () => {
+  it.each(DAEMON_NAMESPACES)("Should map a %s namespace chip back to setNamespace", namespace => {
     const onNamespaceChange = vi.fn();
     const chips: Filter<string>[] = [
-      { id: "vault-filter-namespace", field: "namespace", operator: "is", values: ["providers"] },
+      { id: "vault-filter-namespace", field: "namespace", operator: "is", values: [namespace] },
     ];
     applyVaultFilterChips(chips, { onNamespaceChange });
-    expect(onNamespaceChange).toHaveBeenCalledWith("providers");
+    expect(onNamespaceChange).toHaveBeenCalledWith(namespace);
   });
 
   it("Should reset to 'all' when the namespace chip is cleared or invalid", () => {
